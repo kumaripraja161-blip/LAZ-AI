@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">LAZ AI</string>
+    <string name="nav_assistant">Assistant</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="auth_title">Meet LAZ AI</string>
+    <string name="auth_subtitle">Your bilingual personal robot assistant with Gemini AI, voice wake-word, and hand-tracking eyes.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_privacy_note">Conversation history syncs securely to your private cloud account. Wake-word and hand tracking run locally on your device.</string>
+    <string name="input_hint">Ask LAZ in English, हिन्दी, or Hinglish…</string>
+    <string name="send_message_desc">Send message</string>
+    <string name="mic_listen_desc">Start voice recognition</string>
+    <string name="mic_stop_desc">Stop listening</string>
+    <string name="stop_speaking_desc">Stop speaking</string>
+    <string name="start_background_assistant">Start Background Assistant</string>
+    <string name="stop_background_assistant">Stop Assistant</string>
+    <string name="camera_tracking_on">Hand Tracking Active</string>
+    <string name="camera_tracking_off">Enable Hand Tracking</string>
+    <string name="notification_channel_name">LAZ Background Assistant</string>
+    <string name="notification_channel_desc">Shows when LAZ AI is listening on-device for the Hey LAZ wake phrase.</string>
+    <string name="notification_stop_action">Stop Assistant</string>
+    <string name="notification_listen_action">Tap to Listen</string>
+    <string name="confirm_action_title">Confirm Device Action</string>
+    <string name="confirm_action_allow">Confirm</string>
+    <string name="confirm_action_cancel">Cancel</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

@@ -1,0 +1,101 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.role is string &&
+             data.role in ['USER', 'ASSISTANT', 'SYSTEM'] &&
+             data.content is string &&
+             data.content.size() >= 1 &&
+             data.content.size() <= 8000 &&
+             data.languageCode is string &&
+             data.languageCode in ['AUTO', 'EN', 'HI', 'HINGLISH'] &&
+             data.sourceMode is string &&
+             data.sourceMode in ['TEXT', 'VOICE', 'WAKE_WORD', 'GESTURE'] &&
+             (!('actionSummary' in data) || (data.actionSummary is string && data.actionSummary.size() <= 256)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.languagePreference is string &&
+             data.languagePreference in ['AUTO', 'EN', 'HI', 'HINGLISH'] &&
+             data.ttsEnabled is bool &&
+             (data.speechRate is float || data.speechRate is int) &&
+             data.speechRate >= 0.5 &&
+             data.speechRate <= 2.0 &&
+             (data.wakeWordSensitivity is float || data.wakeWordSensitivity is int) &&
+             data.wakeWordSensitivity >= 0.2 &&
+             data.wakeWordSensitivity <= 0.95 &&
+             data.handTrackingEnabled is bool &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['userId', 'role', 'content', 'languageCode', 'sourceMode', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'content', 'languageCode', 'sourceMode', 'actionSummary', 'createdAt']) &&
+                       isValidMessage(incoming(), userId);
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && prefId == 'settings';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       prefId == 'settings' &&
+                       incoming().keys().hasAll(['userId', 'languagePreference', 'ttsEnabled', 'speechRate', 'wakeWordSensitivity', 'handTrackingEnabled', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'languagePreference', 'ttsEnabled', 'speechRate', 'wakeWordSensitivity', 'handTrackingEnabled', 'updatedAt']) &&
+                       isValidPreferences(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       prefId == 'settings' &&
+                       incoming().userId == existing().userId &&
+                       isValidPreferences(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['languagePreference', 'ttsEnabled', 'speechRate', 'wakeWordSensitivity', 'handTrackingEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && prefId == 'settings';
+    }
+  }
+}

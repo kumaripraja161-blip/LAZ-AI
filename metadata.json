@@ -1,0 +1,6 @@
+{
+  "name": "LAZ AI",
+  "description": "Smart personal AI robot assistant with animated cyan eyes, bilingual Hindi & English voice control, on-device Hey LAZ wake-word detection, Gemini AI, and front-camera hand tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

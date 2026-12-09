@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "A single message in the user's LAZ AI conversation history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ASSISTANT", "SYSTEM"],
+          "description": "Sender role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text in English, Hindi, or Hinglish."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["AUTO", "EN", "HI", "HINGLISH"],
+          "description": "Detected or selected language."
+        },
+        "sourceMode": {
+          "type": "string",
+          "enum": ["TEXT", "VOICE", "WAKE_WORD", "GESTURE"],
+          "description": "Input channel for the message."
+        },
+        "actionSummary": {
+          "type": "string",
+          "description": "Optional summary of executed device command."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "content", "languageCode", "sourceMode", "createdAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Personal settings for LAZ AI language, speech, wake-word, and hand tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "languagePreference": {
+          "type": "string",
+          "enum": ["AUTO", "EN", "HI", "HINGLISH"],
+          "description": "Preferred assistant language mode."
+        },
+        "ttsEnabled": {
+          "type": "boolean",
+          "description": "Whether LAZ speaks responses aloud via Text-to-Speech."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Text-to-Speech playback speed between 0.5 and 2.0."
+        },
+        "wakeWordSensitivity": {
+          "type": "number",
+          "description": "On-device Hey LAZ wake-word sensitivity threshold between 0.2 and 0.95."
+        },
+        "handTrackingEnabled": {
+          "type": "boolean",
+          "description": "Default toggle for front-camera hand tracking in normal mode."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "languagePreference",
+        "ttsEnabled",
+        "speechRate",
+        "wakeWordSensitivity",
+        "handTrackingEnabled",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Per-user conversation history between the user and LAZ AI."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Per-user assistant preferences document (prefId = 'settings')."
+    }
+  }
+}
