@@ -26,7 +26,6 @@ import com.example.voice.LazSpeechCoordinator
 import com.example.voice.ParsedCommand
 import com.example.voice.VoiceCommandParser
 import com.example.voice.WakeWordEngine
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -48,21 +47,16 @@ class LazAssistantViewModel(
     private val localSettingsStore: LocalSettingsStore,
     private val geminiBrain: GeminiBrainRepository,
     private val deviceControlManager: DeviceControlManager,
-    private val speechCoordinator: LazSpeechCoordinator,
-    val currentUserId: String
+    private val speechCoordinator: LazSpeechCoordinator
 ) : ViewModel() {
 
     val messagesState: StateFlow<UiState<List<ConversationMessage>>> =
-        conversationRepository.observeMessages(currentUserId)
+        conversationRepository.observeMessages()
             .map<List<ConversationMessage>, UiState<List<ConversationMessage>>> { UiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing messages", rootError)
-                emit(UiState.Error(rootError.message ?: "Failed to load conversation history."))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Error observing messages", error)
+                emit(UiState.Error(error.message ?: "Failed to load conversation history."))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -71,19 +65,16 @@ class LazAssistantViewModel(
             )
 
     val preferencesState: StateFlow<UserPreferences> =
-        conversationRepository.observePreferences(currentUserId)
+        conversationRepository.observePreferences()
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                Log.w(TAG, "Preferences stream fallback to defaults", firestoreError ?: error)
-                emit(UserPreferences(userId = currentUserId))
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Preferences stream fallback to defaults", error)
+                emit(UserPreferences())
             }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                initialValue = UserPreferences(userId = currentUserId)
+                initialValue = UserPreferences()
             )
 
     val localSettings: StateFlow<DeviceLocalSettings> =
@@ -147,7 +138,8 @@ class LazAssistantViewModel(
                     languageMode = prefs.parsedLanguage,
                     ttsEnabled = prefs.ttsEnabled,
                     speechRate = prefs.speechRate.toFloat(),
-                    wakeWordSensitivity = prefs.wakeWordSensitivity.toFloat()
+                    wakeWordSensitivity = prefs.wakeWordSensitivity.toFloat(),
+                    handTrackingEnabled = prefs.handTrackingEnabled
                 )
             }
         }
@@ -346,7 +338,6 @@ class LazAssistantViewModel(
         generationJob = viewModelScope.launch {
             val currentMessages = (messagesState.value as? UiState.Success)?.data.orEmpty()
             conversationRepository.addMessage(
-                userId = currentUserId,
                 role = MessageRole.USER,
                 content = text,
                 languageMode = activeLang,
@@ -460,7 +451,6 @@ class LazAssistantViewModel(
     ) {
         val prefs = preferencesState.value
         conversationRepository.addMessage(
-            userId = currentUserId,
             role = MessageRole.ASSISTANT,
             content = replyText,
             languageMode = language,
@@ -580,7 +570,7 @@ class LazAssistantViewModel(
         _pendingAction.value = null
         viewModelScope.launch {
             if (action is PendingDeviceAction.ClearHistory) {
-                conversationRepository.clearAllMessages(currentUserId)
+                conversationRepository.clearAllMessages()
                     .onSuccess {
                         _statusMessage.value = "Conversation history cleared."
                         setTemporaryMood(RobotMood.HAPPY)
@@ -612,7 +602,7 @@ class LazAssistantViewModel(
         val lang = preferencesState.value.parsedLanguage
         _pendingAction.value = PendingDeviceAction.ClearHistory(
             title = "Clear Conversation History?",
-            description = "This will permanently delete all saved LAZ AI messages from your cloud account.",
+            description = "This will permanently delete all saved LAZ AI messages from this device.",
             originalPrompt = "clear history",
             language = lang
         )
@@ -620,7 +610,7 @@ class LazAssistantViewModel(
 
     fun deleteMessage(messageId: String) {
         viewModelScope.launch {
-            conversationRepository.deleteMessage(currentUserId, messageId)
+            conversationRepository.deleteMessage(messageId)
                 .onFailure { e ->
                     _errorBanner.value = e.localizedMessage ?: "Failed to delete message."
                 }
@@ -708,15 +698,9 @@ class LazAssistantViewModel(
 
     private fun savePreferences(updated: UserPreferences) {
         viewModelScope.launch {
-            localSettingsStore.updateFromPreferences(
-                languageMode = updated.parsedLanguage,
-                ttsEnabled = updated.ttsEnabled,
-                speechRate = updated.speechRate.toFloat(),
-                wakeWordSensitivity = updated.wakeWordSensitivity.toFloat()
-            )
-            conversationRepository.savePreferences(currentUserId, updated)
+            conversationRepository.savePreferences(updated)
                 .onFailure { e ->
-                    _errorBanner.value = e.localizedMessage ?: "Failed to sync settings."
+                    _errorBanner.value = e.localizedMessage ?: "Failed to save settings."
                 }
         }
     }

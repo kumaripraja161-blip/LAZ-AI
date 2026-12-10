@@ -52,6 +52,7 @@ import com.example.ui.theme.LazPurpleGlow
 import com.example.ui.theme.LazTextPrimary
 import com.example.ui.theme.LazTextSecondary
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -88,7 +89,7 @@ fun HistoryScreen(
                         color = LazTextPrimary
                     )
                     Text(
-                        text = "Synced securely to your account",
+                        text = "Saved locally on your device",
                         style = MaterialTheme.typography.bodySmall,
                         color = LazTextSecondary
                     )
@@ -239,10 +240,10 @@ fun HistoryScreen(
                                                     color = LazEmeraldActive
                                                 )
                                             }
-                                            msg.createdAt?.let { ts ->
+                                            if (msg.createdAtMillis > 0L) {
                                                 Spacer(Modifier.height(6.dp))
                                                 Text(
-                                                    text = dateFormat.format(ts.toDate()),
+                                                    text = dateFormat.format(Date(msg.createdAtMillis)),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = LazTextSecondary
                                                 )

@@ -19,6 +19,7 @@ data class DeviceLocalSettings(
     val ttsEnabled: Boolean = true,
     val speechRate: Float = 1.0f,
     val wakeWordSensitivity: Float = 0.65f,
+    val handTrackingEnabled: Boolean = false,
     val enrolledWakeTemplate: List<FloatArray> = emptyList()
 )
 
@@ -30,6 +31,7 @@ class LocalSettingsStore(context: Context) {
         val TTS_ENABLED = booleanPreferencesKey("tts_enabled")
         val SPEECH_RATE = doublePreferencesKey("speech_rate")
         val WAKE_SENSITIVITY = doublePreferencesKey("wake_sensitivity")
+        val HAND_TRACKING = booleanPreferencesKey("hand_tracking_enabled")
         val ENROLLED_TEMPLATE = stringPreferencesKey("enrolled_wake_template_json")
     }
 
@@ -39,6 +41,7 @@ class LocalSettingsStore(context: Context) {
             ttsEnabled = prefs[Keys.TTS_ENABLED] ?: true,
             speechRate = (prefs[Keys.SPEECH_RATE] ?: 1.0).toFloat().coerceIn(0.5f, 2.0f),
             wakeWordSensitivity = (prefs[Keys.WAKE_SENSITIVITY] ?: 0.65).toFloat().coerceIn(0.2f, 0.95f),
+            handTrackingEnabled = prefs[Keys.HAND_TRACKING] ?: false,
             enrolledWakeTemplate = decodeTemplate(prefs[Keys.ENROLLED_TEMPLATE])
         )
     }
@@ -49,13 +52,15 @@ class LocalSettingsStore(context: Context) {
         languageMode: LanguageMode,
         ttsEnabled: Boolean,
         speechRate: Float,
-        wakeWordSensitivity: Float
+        wakeWordSensitivity: Float,
+        handTrackingEnabled: Boolean = false
     ) {
         appContext.lazDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = languageMode.name
             prefs[Keys.TTS_ENABLED] = ttsEnabled
             prefs[Keys.SPEECH_RATE] = speechRate.toDouble().coerceIn(0.5, 2.0)
             prefs[Keys.WAKE_SENSITIVITY] = wakeWordSensitivity.toDouble().coerceIn(0.2, 0.95)
+            prefs[Keys.HAND_TRACKING] = handTrackingEnabled
         }
     }
 

@@ -42,10 +42,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -55,7 +53,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -72,13 +69,10 @@ import androidx.navigation.compose.rememberNavController
 import com.example.data.ConversationRepository
 import com.example.data.GeminiBrainRepository
 import com.example.data.LocalSettingsStore
-import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
-import com.example.firebase.signOut
 import com.example.service.LazAssistantBus
 import com.example.service.LazAssistantService
 import com.example.ui.screens.AssistantScreen
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.LazAiTheme
@@ -92,9 +86,6 @@ import com.example.ui.theme.LazVoidBlack
 import com.example.ui.viewmodel.LazAssistantViewModel
 import com.example.voice.DeviceControlManager
 import com.example.voice.LazSpeechCoordinator
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import kotlinx.coroutines.launch
 
 const val ROUTE_ASSISTANT = "assistant"
 const val ROUTE_HISTORY = "history"
@@ -149,36 +140,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun LazAppNavigation() {
-    val auth = Firebase.auth
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
-    val user = currentUser
-
-    if (user == null) {
-        AuthScreen(
-            onAuthSuccess = { /* AuthStateListener updates currentUser reactively */ }
-        )
-    } else {
-        key(user.uid) {
-            LazAuthenticatedApp(
-                currentUserId = user.uid,
-                userEmail = user.email
-            )
-        }
-    }
+    LazMainApp()
 }
 
 @Composable
-private fun LazAuthenticatedApp(
-    currentUserId: String,
-    userEmail: String?
-) {
+private fun LazMainApp() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
 
     val viewModel: LazAssistantViewModel = viewModel(
-        key = currentUserId,
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY])
@@ -187,8 +157,7 @@ private fun LazAuthenticatedApp(
                     localSettingsStore = LocalSettingsStore(app),
                     geminiBrain = GeminiBrainRepository(),
                     deviceControlManager = DeviceControlManager(app),
-                    speechCoordinator = LazSpeechCoordinator(app),
-                    currentUserId = currentUserId
+                    speechCoordinator = LazSpeechCoordinator(app)
                 )
             }
         }
@@ -559,20 +528,12 @@ private fun LazAuthenticatedApp(
                                 localSettings = localSettings,
                                 isEnrollingWakeWord = isEnrollingWakeWord,
                                 enrollmentLevel = enrollmentLevel,
-                                userEmail = userEmail,
                                 onLanguageChange = { viewModel.updateLanguage(it) },
                                 onTtsToggle = { viewModel.updateTtsEnabled(it) },
                                 onSpeechRateChange = { viewModel.updateSpeechRate(it) },
                                 onSensitivityChange = { viewModel.updateWakeWordSensitivity(it) },
                                 onEnrollWakeWord = launchEnrollWithPermission,
-                                onClearEnrolledWakeWord = { viewModel.clearEnrolledWakeWord() },
-                                onSignOut = {
-                                    LazAssistantService.stop(context)
-                                    viewModel.stopSpeaking()
-                                    scope.launch {
-                                        signOut(credentialManager, scope)
-                                    }
-                                }
+                                onClearEnrolledWakeWord = { viewModel.clearEnrolledWakeWord() }
                             )
                         }
                     }

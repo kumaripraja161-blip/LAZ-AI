@@ -1,11 +1,5 @@
 package com.example.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
-
 enum class LanguageMode(val label: String, val shortLabel: String) {
     AUTO("Auto (EN / HI)", "AUTO"),
     EN("English", "EN"),
@@ -90,33 +84,26 @@ data class BackgroundServiceState(
     val statusDetail: String = "Background assistant stopped"
 )
 
-@Keep
-@IgnoreExtraProperties
 data class ConversationMessage(
-    @DocumentId val id: String = "",
-    val userId: String = "",
+    val id: String = "",
     val role: String = MessageRole.ASSISTANT.name,
     val content: String = "",
     val languageCode: String = LanguageMode.EN.name,
     val sourceMode: String = SourceMode.TEXT.name,
     val actionSummary: String? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null
+    val createdAtMillis: Long = System.currentTimeMillis()
 ) {
     val parsedRole: MessageRole get() = MessageRole.fromRaw(role)
     val parsedLanguage: LanguageMode get() = LanguageMode.fromRaw(languageCode)
     val parsedSource: SourceMode get() = SourceMode.fromRaw(sourceMode)
 }
 
-@Keep
-@IgnoreExtraProperties
 data class UserPreferences(
-    val userId: String = "",
     val languagePreference: String = LanguageMode.AUTO.name,
     val ttsEnabled: Boolean = true,
     val speechRate: Double = 1.0,
     val wakeWordSensitivity: Double = 0.65,
-    val handTrackingEnabled: Boolean = false,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val handTrackingEnabled: Boolean = false
 ) {
     val parsedLanguage: LanguageMode get() = LanguageMode.fromRaw(languagePreference)
 }

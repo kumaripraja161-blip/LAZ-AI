@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -44,13 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.data.DeviceLocalSettings
 import com.example.model.LanguageMode
 import com.example.model.UserPreferences
-import com.example.ui.theme.LazCoralError
 import com.example.ui.theme.LazCyanCore
 import com.example.ui.theme.LazElectricBlue
 import com.example.ui.theme.LazEmeraldActive
@@ -69,14 +65,12 @@ fun SettingsScreen(
     localSettings: DeviceLocalSettings,
     isEnrollingWakeWord: Boolean,
     enrollmentLevel: Float,
-    userEmail: String?,
     onLanguageChange: (LanguageMode) -> Unit,
     onTtsToggle: (Boolean) -> Unit,
     onSpeechRateChange: (Float) -> Unit,
     onSensitivityChange: (Float) -> Unit,
     onEnrollWakeWord: () -> Unit,
     onClearEnrolledWakeWord: () -> Unit,
-    onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -294,36 +288,18 @@ fun SettingsScreen(
                 }
             }
 
-            // 5. Privacy & Security + Account
+            // 5. Privacy & Local Storage
             SettingsCard(
                 icon = { Icon(Icons.Default.PrivacyTip, contentDescription = null, tint = LazCyanCore) },
-                title = "Privacy & Account"
+                title = "Privacy & Storage"
             ) {
                 Text(
-                    text = "• Microphone: Used only when tapping Listen or when Background Assistant is started by you.\n" +
+                    text = "• Microphone: Used only when tapping Listen, during active voice wake-word listening, or when Background Assistant is started by you.\n" +
                         "• Camera: Used only in Normal App Mode for on-device hand-following eyes; never runs in background.\n" +
-                        "• Signed in as: ${userEmail ?: "Google User"}",
+                        "• History & Settings: Saved locally on your device without requiring an account.",
                     style = MaterialTheme.typography.bodySmall,
                     color = LazTextSecondary
                 )
-                OutlinedButton(
-                    onClick = onSignOut,
-                    border = BorderStroke(1.dp, LazCoralError.copy(alpha = 0.6f)),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("sign_out_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = null,
-                        tint = LazCoralError,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.sign_out), color = LazCoralError)
-                }
             }
         }
     }

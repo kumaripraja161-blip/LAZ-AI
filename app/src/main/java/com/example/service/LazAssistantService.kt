@@ -33,8 +33,6 @@ import com.example.voice.LazSpeechCoordinator
 import com.example.voice.ParsedCommand
 import com.example.voice.VoiceCommandParser
 import com.example.voice.WakeWordEngine
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -97,7 +95,7 @@ class LazAssistantService : Service() {
         conversationRepository = try {
             ConversationRepository(this)
         } catch (e: Exception) {
-            Log.w(TAG, "Firestore repo unavailable in service", e)
+            Log.w(TAG, "Local database unavailable in service", e)
             null
         }
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -270,16 +268,12 @@ class LazAssistantService : Service() {
             updateNotification("Processing: $spokenText")
 
             val detectedLang = LanguageDetector.detect(spokenText, currentLanguage)
-            val uid = Firebase.auth.currentUser?.uid
-            if (uid != null) {
-                conversationRepository?.addMessage(
-                    userId = uid,
-                    role = MessageRole.USER,
-                    content = spokenText,
-                    languageMode = detectedLang,
-                    sourceMode = SourceMode.WAKE_WORD
-                )
-            }
+            conversationRepository?.addMessage(
+                role = MessageRole.USER,
+                content = spokenText,
+                languageMode = detectedLang,
+                sourceMode = SourceMode.WAKE_WORD
+            )
 
             val parsed = VoiceCommandParser.parse(spokenText, detectedLang)
             var actionSummary: String? = null
@@ -311,16 +305,13 @@ class LazAssistantService : Service() {
                 }
             }
 
-            if (uid != null) {
-                conversationRepository?.addMessage(
-                    userId = uid,
-                    role = MessageRole.ASSISTANT,
-                    content = replyText,
-                    languageMode = detectedLang,
-                    sourceMode = SourceMode.WAKE_WORD,
-                    actionSummary = actionSummary
-                )
-            }
+            conversationRepository?.addMessage(
+                role = MessageRole.ASSISTANT,
+                content = replyText,
+                languageMode = detectedLang,
+                sourceMode = SourceMode.WAKE_WORD,
+                actionSummary = actionSummary
+            )
 
             LazAssistantBus.updateServiceState(
                 status = WakeServiceStatus.SPEAKING,
